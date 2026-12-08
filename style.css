@@ -246,3 +246,20 @@ main { flex: 1; width: min(1120px, 100% - 40px); margin: 0 auto; }
   .hero h1 .line > span { transform: none; }
   .hero-sub, .file { opacity: 1; }
 }
+/* Admin page */
+.top-actions { display: flex; gap: 8px; }
+.hero-admin { padding-bottom: 24px; }
+.hero-admin h1 { font-size: clamp(2rem, 5vw, 3.2rem); }
+.gate { display: grid; place-items: start; margin-bottom: 40px; animation: open .35s cubic-bezier(.2, .8, .2, 1); }
+.gate-card {
+  width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); display: grid; gap: 14px;
+}
+.gate-card h2 { font-family: var(--head); font-size: 1.3rem; }
+.gate-card p { color: var(--muted); font-size: .95rem; }
+.gate-card .field { max-width: none; }
+.gate-card .field input { font: inherit; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.gate-card .field input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.gate-error { color: var(--danger); font-size: .9rem; font-weight: 600; min-height: 1.2em; }
+.gate-card.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
