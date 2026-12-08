@@ -17,7 +17,8 @@ const COLORS = [
 const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const ext = (n) => (n.split('.').pop() || '').toUpperCase();
 const cleanName = (n) => n.replace(/\.[^.]+$/, '');
-const getPw = () => sessionStorage.getItem('ad_pw') || '';
+const KEY = ADMIN ? 'ad_pw' : 'view_pw';
+const getPw = () => sessionStorage.getItem(KEY) || '';
 function fmtSize(b) {
   if (b < 1024 * 1024) return Math.max(1, Math.round(b / 1024)) + ' KB';
   return (b / 1024 / 1024).toFixed(1) + ' MB';
@@ -43,8 +44,14 @@ function showSkeleton() {
 async function load() {
   showSkeleton();
   try {
-    const res = await fetch('/api/list', { cache: 'no-store' });
+    const res = await fetch('/api/list', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: getPw() }),
+      cache: 'no-store'
+    });
     const data = await res.json();
+    if (res.status === 401) { sessionStorage.removeItem(KEY); setUnlocked(false); return; }
     if (!res.ok) throw new Error(data.error || 'Could not load files');
     files = data.files;
     render();
@@ -178,10 +185,10 @@ $('slideshowBtn').addEventListener('click', async () => {
   }
 });
 
-/* ---------- admin (only runs on admin.html) ---------- */
+/* ---------- password gate (both pages) + admin tools ---------- */
 async function checkPassword(pw) {
   try {
-    const res = await fetch('/api/auth', {
+    const res = await fetch(ADMIN ? '/api/auth' : '/api/list', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: pw })
@@ -195,9 +202,16 @@ async function checkPassword(pw) {
 function setUnlocked(on) {
   unlocked = on;
   $('gate').hidden = on;
-  $('adminPanel').hidden = !on;
+  $('library').hidden = !on;
   $('lockBtn').hidden = !on;
-  render();
+  if (ADMIN) $('adminPanel').hidden = !on;
+  if (on) {
+    load();
+  } else {
+    files = [];
+    grid.innerHTML = '';
+    if (!viewer.hidden) closeViewer();
+  }
 }
 
 async function removeFile(f) {
@@ -253,9 +267,9 @@ async function uploadOne(file) {
   }
 }
 
-function initAdmin() {
-  const drop = $('drop'), fileInput = $('fileInput');
+function initGate() {
   const form = $('gateForm'), pwEl = $('pw'), err = $('gateError'), btn = $('gateBtn');
+  const label = btn.textContent;
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -264,9 +278,9 @@ function initAdmin() {
     btn.textContent = 'Checking...';
     const ok = await checkPassword(pwEl.value);
     btn.disabled = false;
-    btn.textContent = 'Unlock';
+    btn.textContent = label;
     if (ok) {
-      sessionStorage.setItem('ad_pw', pwEl.value);
+      sessionStorage.setItem(KEY, pwEl.value);
       pwEl.value = '';
       setUnlocked(true);
     } else {
@@ -279,10 +293,17 @@ function initAdmin() {
   });
 
   $('lockBtn').addEventListener('click', () => {
-    sessionStorage.removeItem('ad_pw');
+    sessionStorage.removeItem(KEY);
     setUnlocked(false);
   });
 
+  // Stay unlocked after a refresh in the same tab
+  const saved = getPw();
+  if (saved) checkPassword(saved).then((ok) => { if (ok) setUnlocked(true); else sessionStorage.removeItem(KEY); });
+}
+
+function initUpload() {
+  const drop = $('drop'), fileInput = $('fileInput');
   drop.addEventListener('click', () => fileInput.click());
   drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
   ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
@@ -294,11 +315,7 @@ function initAdmin() {
     for (const file of list) await uploadOne(file);
     load();
   }
-
-  // Stay unlocked after a refresh in the same tab
-  const saved = getPw();
-  if (saved) checkPassword(saved).then((ok) => { if (ok) setUnlocked(true); else sessionStorage.removeItem('ad_pw'); });
 }
 
-if (ADMIN) initAdmin();
-load();
+initGate();
+if (ADMIN) initUpload();
