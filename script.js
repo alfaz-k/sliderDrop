@@ -1,14 +1,12 @@
-import { upload } from 'https://esm.sh/@vercel/blob@1/client';
-
+const ADMIN = document.body.dataset.admin === '1';
 const $ = (id) => document.getElementById(id);
 const grid = $('grid'), empty = $('empty'), countEl = $('count'), searchEl = $('search');
-const adminPanel = $('adminPanel'), adminToggle = $('adminToggle');
-const drop = $('drop'), fileInput = $('fileInput'), queue = $('queue');
 const viewer = $('viewer'), frame = $('frame'), loader = $('loader'), stage = $('stage');
 
 let files = [];
 let current = null;
 let viewerMode = 'office'; // 'office' | 'google'
+let unlocked = false;
 
 const COLORS = [
   ['#2f4bff', '#7b5cff'], ['#0f9d8a', '#3bc9a8'], ['#e5484d', '#ff8a5c'],
@@ -19,6 +17,7 @@ const COLORS = [
 const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const ext = (n) => (n.split('.').pop() || '').toUpperCase();
 const cleanName = (n) => n.replace(/\.[^.]+$/, '');
+const getPw = () => sessionStorage.getItem('ad_pw') || '';
 function fmtSize(b) {
   if (b < 1024 * 1024) return Math.max(1, Math.round(b / 1024)) + ' KB';
   return (b / 1024 / 1024).toFixed(1) + ' MB';
@@ -68,7 +67,7 @@ function render() {
     $('emptyTitle').textContent = files.length ? 'No match found' : 'No presentations yet';
     $('emptyText').textContent = files.length
       ? 'Try a different name.'
-      : 'Use “Upload files” at the top to add the first one.';
+      : ADMIN ? 'Unlock the page and upload the first file.' : 'Files will show up here as soon as they are uploaded.';
     return;
   }
   empty.hidden = true;
@@ -112,6 +111,14 @@ function render() {
     dl.textContent = 'Download';
     actions.append(view, dl);
 
+    if (ADMIN && unlocked) {
+      const del = document.createElement('button');
+      del.className = 'btn btn-ghost btn-danger btn-sm';
+      del.type = 'button';
+      del.textContent = 'Delete';
+      del.addEventListener('click', () => removeFile(f));
+      actions.append(del);
+    }
 
     body.append(name, meta, actions);
     card.append(thumb, body);
@@ -123,8 +130,7 @@ searchEl.addEventListener('input', render);
 
 /* ---------- viewer ---------- */
 function viewerSrc(f) {
-  const isPdf = /\.pdf$/i.test(f.name);
-  if (isPdf) return f.url;
+  if (/\.pdf$/i.test(f.name)) return f.url;
   const enc = encodeURIComponent(f.url);
   return viewerMode === 'office'
     ? 'https://view.officeapps.live.com/op/embed.aspx?src=' + enc
@@ -172,26 +178,47 @@ $('slideshowBtn').addEventListener('click', async () => {
   }
 });
 
-/* ---------- admin ---------- */
-adminToggle.addEventListener('click', () => {
-  const open = adminPanel.hidden;
-  adminPanel.hidden = !open;
-  adminToggle.textContent = open ? 'Close upload' : 'Upload files';
-});
+/* ---------- admin (only runs on admin.html) ---------- */
+async function checkPassword(pw) {
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 
-drop.addEventListener('click', () => fileInput.click());
-drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
-['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
-fileInput.addEventListener('change', () => { handleFiles(fileInput.files); fileInput.value = ''; });
+function setUnlocked(on) {
+  unlocked = on;
+  $('gate').hidden = on;
+  $('adminPanel').hidden = !on;
+  $('lockBtn').hidden = !on;
+  render();
+}
 
-async function handleFiles(list) {
-  for (const file of list) await uploadOne(file);
-  load();
+async function removeFile(f) {
+  if (!confirm('Delete "' + f.name + '"?')) return;
+  try {
+    const res = await fetch('/api/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: f.url, password: getPw() })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    toast('File deleted');
+    load();
+  } catch (e) {
+    toast(e.message || 'Could not delete');
+  }
 }
 
 async function uploadOne(file) {
+  const queue = $('queue');
   const li = document.createElement('li');
   li.innerHTML = '<span class="q-name"></span><span class="q-state">Waiting</span><div class="bar"><i></i></div>';
   li.querySelector('.q-name').textContent = file.name;
@@ -206,9 +233,11 @@ async function uploadOne(file) {
 
   try {
     state.textContent = 'Uploading 0%';
+    const { upload } = await import('https://esm.sh/@vercel/blob@1/client');
     await upload('ppt/' + file.name, file, {
       access: 'public',
       handleUploadUrl: '/api/upload',
+      clientPayload: getPw(),
       multipart: file.size > 20 * 1024 * 1024,
       onUploadProgress: ({ percentage }) => {
         bar.style.width = percentage + '%';
@@ -224,5 +253,52 @@ async function uploadOne(file) {
   }
 }
 
+function initAdmin() {
+  const drop = $('drop'), fileInput = $('fileInput');
+  const form = $('gateForm'), pwEl = $('pw'), err = $('gateError'), btn = $('gateBtn');
 
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Checking...';
+    const ok = await checkPassword(pwEl.value);
+    btn.disabled = false;
+    btn.textContent = 'Unlock';
+    if (ok) {
+      sessionStorage.setItem('ad_pw', pwEl.value);
+      pwEl.value = '';
+      setUnlocked(true);
+    } else {
+      err.textContent = 'Wrong password. Try again.';
+      form.classList.remove('shake');
+      void form.offsetWidth;
+      form.classList.add('shake');
+      pwEl.select();
+    }
+  });
+
+  $('lockBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('ad_pw');
+    setUnlocked(false);
+  });
+
+  drop.addEventListener('click', () => fileInput.click());
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
+  fileInput.addEventListener('change', () => { handleFiles(fileInput.files); fileInput.value = ''; });
+
+  async function handleFiles(list) {
+    for (const file of list) await uploadOne(file);
+    load();
+  }
+
+  // Stay unlocked after a refresh in the same tab
+  const saved = getPw();
+  if (saved) checkPassword(saved).then((ok) => { if (ok) setUnlocked(true); else sessionStorage.removeItem('ad_pw'); });
+}
+
+if (ADMIN) initAdmin();
 load();
