@@ -85,7 +85,14 @@
     </section>
   </main>
 
-  <footer class="foot">Made for sharing slides without a pendrive.</footer>
+  <footer class="foot">
+  <div class="foot-inner">
+    <span>© <span id="year">2026</span> AlsaDrop. All rights reserved.</span>
+    <a class="foot-link" href="mailto:yourname@gmail.com">Contact us</a>
+  </div>
+</footer>
+
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 
   <!-- Viewer -->
   <div class="viewer" id="viewer" hidden>
