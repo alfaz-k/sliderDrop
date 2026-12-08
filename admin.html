@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlsaDrop – Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-admin="1">
+
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">AlsaDrop</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-ghost" id="lockBtn" type="button" hidden>Lock</button>
+      <a class="btn btn-ghost" href="/">View site</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero hero-admin">
+      <h1>
+        <span class="line"><span>Manage files.</span></span>
+      </h1>
+      <p class="hero-sub">Upload new presentations or remove old ones.</p>
+    </section>
+
+    <section class="gate" id="gate">
+      <form class="gate-card" id="gateForm">
+        <h2>Admin access</h2>
+        <p>Enter the password to upload or delete presentations.</p>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="pw" placeholder="Enter password" autocomplete="current-password" required>
+        </label>
+        <div class="gate-error" id="gateError" role="alert"></div>
+        <button class="btn btn-primary" type="submit" id="gateBtn">Unlock</button>
+      </form>
+    </section>
+
+    <section class="admin" id="adminPanel" hidden>
+      <div class="admin-inner">
+        <div class="admin-head">
+          <h2>Add presentations</h2>
+          <p>PPT, PPTX, PPS, PPSX or PDF, up to 200 MB each.</p>
+        </div>
+
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose files to upload">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <strong>Drop files here or click to choose</strong>
+          <small>You can select several at once</small>
+          <input type="file" id="fileInput" multiple accept=".ppt,.pptx,.pps,.ppsx,.pdf" hidden>
+        </div>
+
+        <ul class="queue" id="queue"></ul>
+      </div>
+    </section>
+
+
+
+    <section class="library">
+      <div class="library-bar">
+        <h2>Files <span class="count" id="count">0</span></h2>
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="search" placeholder="Search by name">
+        </label>
+      </div>
+
+      <div class="grid" id="grid" aria-live="polite"></div>
+
+      <div class="empty" id="empty" hidden>
+        <div class="empty-art" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3 id="emptyTitle">No presentations yet</h3>
+        <p id="emptyText">Unlock the page and upload the first file.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">Made for sharing slides without a pendrive.</footer>
+
+  <!-- Viewer -->
+  <div class="viewer" id="viewer" hidden>
+    <div class="viewer-backdrop" data-close></div>
+    <div class="viewer-card" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+      <div class="viewer-bar">
+        <div class="viewer-title" id="viewerTitle">Presentation</div>
+        <div class="viewer-actions">
+          <button class="btn btn-ghost" id="switchViewer" type="button" title="If the slides do not load, try the other viewer">Switch viewer</button>
+          <button class="btn btn-primary" id="slideshowBtn" type="button">Slideshow</button>
+          <a class="btn btn-ghost" id="viewerDownload" href="#">Download</a>
+          <button class="icon-btn" data-close type="button" aria-label="Close viewer">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="viewer-stage" id="stage">
+        <div class="loader" id="loader"><span></span><span></span><span></span></div>
+        <iframe id="frame" title="Presentation viewer" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
