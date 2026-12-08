@@ -1,4 +1,5 @@
 import { handleUpload } from '@vercel/blob/client';
+import { isValid } from './_auth.js';
 
 const ALLOWED = /\.(pptx?|ppsx?|pdf)$/i;
 
@@ -11,7 +12,8 @@ export default async function handler(req, res) {
     const json = await handleUpload({
       body,
       request: req,
-      onBeforeGenerateToken: async (pathname) => {
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
+        if (!(await isValid(clientPayload))) throw new Error('Wrong password');
         if (!ALLOWED.test(pathname)) {
           throw new Error('Only PPT, PPTX, PPS, PPSX or PDF files are allowed');
         }
