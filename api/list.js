@@ -1,7 +1,13 @@
 import { list } from '@vercel/blob';
+import { canView } from './_auth.js';
 
 export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
   try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    if (!(await canView(body.password))) return res.status(401).json({ error: 'Wrong password' });
+
     const { blobs } = await list({ prefix: 'ppt/', limit: 500 });
     const files = blobs
       .map((b) => ({
