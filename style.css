@@ -230,7 +230,13 @@ main { flex: 1; width: min(1120px, 100% - 40px); margin: 0 auto; }
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
-.foot { text-align: center; color: var(--muted); font-size: .85rem; padding: 26px 20px 34px; border-top: 1px solid var(--line); }
+.foot { border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; padding: 22px 0 28px; }
+.foot-inner {
+  width: min(1120px, 100% - 40px); margin: 0 auto;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.foot-link { color: var(--accent); font-weight: 600; text-decoration: none; transition: opacity .2s; }
+.foot-link:hover { opacity: .75; text-decoration: underline; }
 
 @media (max-width: 720px) {
   .viewer { padding: 0; }
