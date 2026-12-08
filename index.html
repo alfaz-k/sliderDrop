@@ -16,7 +16,6 @@
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="brand-name">AlsaDrop</span>
     </div>
-    <button class="btn btn-ghost" id="adminToggle" type="button">Upload files</button>
   </header>
 
   <main>
@@ -28,23 +27,6 @@
       <p class="hero-sub">Open any file in the browser, run it as a slideshow, or download it.</p>
     </section>
 
-    <section class="admin" id="adminPanel" hidden>
-      <div class="admin-inner">
-        <div class="admin-head">
-          <h2>Add presentations</h2>
-          <p>PPT, PPTX, PPS, PPSX or PDF, up to 200 MB each.</p>
-        </div>
-
-        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose files to upload">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-          <strong>Drop files here or click to choose</strong>
-          <small>You can select several at once</small>
-          <input type="file" id="fileInput" multiple accept=".ppt,.pptx,.pps,.ppsx,.pdf" hidden>
-        </div>
-
-        <ul class="queue" id="queue"></ul>
-      </div>
-    </section>
 
     <section class="library">
       <div class="library-bar">
@@ -60,7 +42,7 @@
       <div class="empty" id="empty" hidden>
         <div class="empty-art" aria-hidden="true"><i></i><i></i><i></i></div>
         <h3 id="emptyTitle">No presentations yet</h3>
-        <p id="emptyText">Use “Upload files” at the top to add the first one.</p>
+        <p id="emptyText">Files will show up here as soon as they are uploaded.</p>
       </div>
     </section>
   </main>
